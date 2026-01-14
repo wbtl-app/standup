@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Standup Timer - wbtl.app</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%237ed321'/><stop offset='100%25' stop-color='%236dc210'/></linearGradient></defs><rect width='32' height='32' rx='6' fill='url(%23g)'/><circle cx='16' cy='8' r='4' stroke='white' stroke-width='2' fill='none'/><path d='M16 12v10' stroke='white' stroke-width='2' stroke-linecap='round'/><path d='M11 28l5-6 5 6' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/><path d='M8 18l8 4 8-4' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f7;
+      --text: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --border: #d2d2d7;
+      --toggle-bg: #e5e5e5;
+      --toggle-knob: #ffffff;
+      --tool-gradient-start: #7ed321;
+      --tool-gradient-end: #6dc210;
+      --success: #34c759;
+      --warning: #ff9500;
+      --danger: #ff3b30;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #000000;
+        --bg-secondary: #1c1c1e;
+        --text: #f5f5f7;
+        --text-secondary: #98989d;
+        --accent: #2997ff;
+        --accent-hover: #40a9ff;
+        --border: #38383a;
+        --toggle-bg: #3a3a3c;
+        --toggle-knob: #ffffff;
+      }
+    }
+
+    [data-theme="dark"] {
+      --bg: #000000;
+      --bg-secondary: #1c1c1e;
+      --text: #f5f5f7;
+      --text-secondary: #98989d;
+      --accent: #2997ff;
+      --accent-hover: #40a9ff;
+      --border: #38383a;
+      --toggle-bg: #3a3a3c;
+      --toggle-knob: #ffffff;
+    }
+
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f7;
+      --text: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --border: #d2d2d7;
+      --toggle-bg: #e5e5e5;
+      --toggle-knob: #ffffff;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .tool-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--tool-gradient-start), var(--tool-gradient-end));
+    }
+
+    .tool-icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .tool-name {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .back-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s ease;
+    }
+
+    .back-link:hover {
+      color: var(--accent);
+    }
+
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .theme-toggle svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--text-secondary);
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background: var(--toggle-bg);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      background: var(--toggle-knob);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 0.2s ease;
+    }
+
+    [data-theme="dark"] .toggle-switch::after,
+    :root:not([data-theme="light"]) .toggle-switch::after {
+      transform: translateX(20px);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) .toggle-switch::after {
+        transform: translateX(0);
+      }
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .content {
+      width: 100%;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Setup View */
+    .setup-section {
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .setup-section h2 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .add-member-form {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .add-member-form input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .add-member-form input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--tool-gradient-start), var(--tool-gradient-end));
+      color: white;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-secondary);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .team-list {
+      list-style: none;
+    }
+
+    .team-member {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem;
+      background: var(--bg);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      cursor: grab;
+      transition: background 0.2s ease;
+    }
+
+    .team-member:hover {
+      background: var(--border);
+    }
+
+    .team-member.dragging {
+      opacity: 0.5;
+    }
+
+    .member-name {
+      font-weight: 500;
+    }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      padding: 0.25rem;
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .settings-row label {
+      color: var(--text-secondary);
+    }
+
+    .settings-row input[type="number"] {
+      width: 80px;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      text-align: center;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--tool-gradient-start);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+
+    .action-buttons .btn {
+      flex: 1;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-secondary);
+    }
+
+    /* Meeting View */
+    .meeting-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .current-speaker-label {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .current-speaker-name {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .up-next {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .timer-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .timer-circle {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin-bottom: 1rem;
+    }
+
+    .timer-circle svg {
+      transform: rotate(-90deg);
+    }
+
+    .timer-circle-bg {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 8;
+    }
+
+    .timer-circle-progress {
+      fill: none;
+      stroke: var(--tool-gradient-start);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease;
+    }
+
+    .timer-circle-progress.warning {
+      stroke: var(--warning);
+    }
+
+    .timer-circle-progress.overtime {
+      stroke: var(--danger);
+    }
+
+    .timer-display {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .timer-time {
+      font-size: 3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-time.warning {
+      color: var(--warning);
+    }
+
+    .timer-time.overtime {
+      color: var(--danger);
+    }
+
+    .timer-status {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .timer-status.overtime {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .timer-controls {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+
+    .timer-controls .btn {
+      min-width: 100px;
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .speaker-list {
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .speaker-list h3 {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+      padding: 0 0.5rem;
+    }
+
+    .speaker-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem;
+      border-radius: 8px;
+      margin-bottom: 0.25rem;
+    }
+
+    .speaker-item.done {
+      color: var(--text-secondary);
+    }
+
+    .speaker-item.done .speaker-item-name::before {
+      content: '';
+      color: var(--success);
+      margin-right: 0.5rem;
+    }
+
+    .speaker-item.current {
+      background: linear-gradient(135deg, var(--tool-gradient-start), var(--tool-gradient-end));
+      color: white;
+    }
+
+    .speaker-item.waiting {
+      color: var(--text-secondary);
+    }
+
+    .speaker-item-name {
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+    }
+
+    .speaker-item-time {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-icon {
+      margin-right: 0.5rem;
+    }
+
+    .end-meeting-btn {
+      margin-top: 2rem;
+      width: 100%;
+    }
+
+    /* Summary View */
+    .summary-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .summary-header h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .total-time {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--tool-gradient-start);
+    }
+
+    .summary-stats {
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .summary-stats h3 {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+      padding: 0 0.5rem;
+    }
+
+    .summary-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem;
+      border-radius: 8px;
+      margin-bottom: 0.25rem;
+    }
+
+    .summary-item-name {
+      font-weight: 500;
+    }
+
+    .summary-item-time {
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .time-indicator {
+      font-size: 0.75rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .time-indicator.under {
+      background: rgba(52, 199, 89, 0.15);
+      color: var(--success);
+    }
+
+    .time-indicator.over {
+      background: rgba(255, 59, 48, 0.15);
+      color: var(--danger);
+    }
+
+    .summary-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .summary-actions .btn {
+      flex: 1;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .tool-name {
+        font-size: 1.1rem;
+      }
+
+      .header-right {
+        gap: 1rem;
+      }
+
+      .back-link {
+        font-size: 0.8rem;
+      }
+
+      .current-speaker-name {
+        font-size: 2rem;
+      }
+
+      .timer-circle {
+        width: 180px;
+        height: 180px;
+      }
+
+      .timer-time {
+        font-size: 2.5rem;
+      }
+
+      .timer-controls {
+        flex-wrap: wrap;
+      }
+
+      .add-member-form {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="tool-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="3"/>
+          <path d="M12 8v8"/>
+          <path d="M8 21l4-5 4 5"/>
+          <path d="M6 13l6 3 6-3"/>
+        </svg>
+      </div>
+      <div class="tool-name">Standup Timer</div>
+    </div>
+    <div class="header-right">
+      <a href="https://wbtl.app" class="back-link">wbtl.app</a>
+      <div class="theme-toggle">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+        <div class="toggle-switch" onclick="toggleTheme()" role="button" tabindex="0" aria-label="Toggle dark mode"></div>
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="content">
+      <!-- Setup View -->
+      <div id="setup-view" class="view active">
+        <div class="setup-section">
+          <h2>Team Members</h2>
+          <form class="add-member-form" onsubmit="addMember(event)">
+            <input type="text" id="member-input" placeholder="Enter team member name" autocomplete="off">
+            <button type="submit" class="btn btn-primary">Add</button>
+          </form>
+          <ul class="team-list" id="team-list"></ul>
+          <div class="empty-state" id="empty-state">
+            No team members yet. Add someone to get started!
+          </div>
+        </div>
+
+        <div class="setup-section">
+          <h2>Settings</h2>
+          <div class="settings-row">
+            <label for="time-per-person">Time per person (seconds)</label>
+            <input type="number" id="time-per-person" min="30" max="600" value="120">
+          </div>
+          <div class="settings-row">
+            <div class="checkbox-row">
+              <input type="checkbox" id="auto-advance" checked>
+              <label for="auto-advance">Auto-advance to next speaker</label>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="checkbox-row">
+              <input type="checkbox" id="sound-enabled" checked>
+              <label for="sound-enabled">Enable sound effects</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button class="btn btn-secondary" onclick="shuffleTeam()">Shuffle Order</button>
+          <button class="btn btn-primary" id="start-btn" onclick="startMeeting()" disabled>Start Standup</button>
+        </div>
+      </div>
+
+      <!-- Meeting View -->
+      <div id="meeting-view" class="view">
+        <div class="meeting-header">
+          <div class="current-speaker-label">Currently Speaking</div>
+          <div class="current-speaker-name" id="current-speaker"></div>
+          <div class="up-next" id="up-next"></div>
+        </div>
+
+        <div class="timer-container">
+          <div class="timer-circle">
+            <svg width="220" height="220" viewBox="0 0 220 220">
+              <circle class="timer-circle-bg" cx="110" cy="110" r="100"/>
+              <circle class="timer-circle-progress" id="timer-progress" cx="110" cy="110" r="100"
+                      stroke-dasharray="628.32" stroke-dashoffset="0"/>
+            </svg>
+            <div class="timer-display">
+              <div class="timer-time" id="timer-time">2:00</div>
+              <div class="timer-status" id="timer-status"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="timer-controls">
+          <button class="btn btn-secondary" onclick="previousSpeaker()" id="prev-btn">Previous</button>
+          <button class="btn btn-primary" onclick="togglePause()" id="pause-btn">Pause</button>
+          <button class="btn btn-secondary" onclick="nextSpeaker()" id="next-btn">Next</button>
+        </div>
+
+        <div class="speaker-list">
+          <h3>Speaking Order</h3>
+          <div id="speaker-order"></div>
+        </div>
+
+        <button class="btn btn-secondary end-meeting-btn" onclick="endMeeting()">End Meeting</button>
+      </div>
+
+      <!-- Summary View -->
+      <div id="summary-view" class="view">
+        <div class="summary-header">
+          <h2>Meeting Complete!</h2>
+          <div class="total-time" id="total-time">0:00</div>
+          <div style="color: var(--text-secondary)">total time</div>
+        </div>
+
+        <div class="summary-stats">
+          <h3>Individual Times</h3>
+          <div id="summary-list"></div>
+        </div>
+
+        <div class="summary-actions">
+          <button class="btn btn-secondary" onclick="showSetup()">Back to Setup</button>
+          <button class="btn btn-primary" onclick="startNewMeeting()">New Meeting</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Theme handling
+    function getSystemTheme() {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function getStoredTheme() {
+      return localStorage.getItem('wbtl-theme');
+    }
+
+    function setTheme(theme) {
+      if (theme === 'system') {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.removeItem('wbtl-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('wbtl-theme', theme);
+      }
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const system = getSystemTheme();
+
+      if (!current) {
+        setTheme(system === 'dark' ? 'light' : 'dark');
+      } else {
+        if (current === system) {
+          setTheme(current === 'dark' ? 'light' : 'dark');
+        } else {
+          setTheme('system');
+        }
+      }
+    }
+
+    (function() {
+      const stored = getStoredTheme();
+      if (stored) {
+        setTheme(stored);
+      }
+    })();
+
+    document.querySelector('.toggle-switch').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleTheme();
+      }
+    });
+
+    // Sound effects
+    let audioContext = null;
+
+    function getAudioContext() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioContext;
+    }
+
+    function playTone(frequency, duration = 200, type = 'sine') {
+      if (!document.getElementById('sound-enabled').checked) return;
+
+      try {
+        const ctx = getAudioContext();
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        oscillator.frequency.value = frequency;
+        oscillator.type = type;
+        gainNode.gain.value = 0.3;
+
+        oscillator.start();
+        gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration / 1000);
+        oscillator.stop(ctx.currentTime + duration / 1000);
+      } catch (e) {
+        console.log('Audio not available');
+      }
+    }
+
+    const sounds = {
+      start: () => playTone(440, 150),
+      warning: () => {
+        playTone(880, 100);
+        setTimeout(() => playTone(880, 100), 150);
+      },
+      complete: () => {
+        playTone(660, 150);
+        setTimeout(() => playTone(880, 200), 200);
+      },
+      overtime: () => playTone(330, 400, 'triangle')
+    };
+
+    // Standup Manager
+    class StandupManager {
+      constructor() {
+        this.team = [];
+        this.currentIndex = 0;
+        this.timePerPerson = 120;
+        this.times = new Map();
+        this.load();
+      }
+
+      addMember(name) {
+        this.team.push({ name: name.trim(), id: Date.now() });
+        this.save();
+      }
+
+      removeMember(id) {
+        this.team = this.team.filter(m => m.id !== id);
+        this.save();
+      }
+
+      shuffle() {
+        for (let i = this.team.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [this.team[i], this.team[j]] = [this.team[j], this.team[i]];
+        }
+        this.save();
+      }
+
+      save() {
+        localStorage.setItem('standup-team', JSON.stringify(this.team));
+      }
+
+      load() {
+        const saved = localStorage.getItem('standup-team');
+        if (saved) {
+          try {
+            this.team = JSON.parse(saved);
+          } catch (e) {
+            this.team = [];
+          }
+        }
+
+        const timePerPerson = localStorage.getItem('standup-time-per-person');
+        if (timePerPerson) {
+          this.timePerPerson = parseInt(timePerPerson, 10);
+        }
+
+        const autoAdvance = localStorage.getItem('standup-auto-advance');
+        if (autoAdvance !== null) {
+          document.getElementById('auto-advance').checked = autoAdvance === 'true';
+        }
+
+        const soundEnabled = localStorage.getItem('standup-sound-enabled');
+        if (soundEnabled !== null) {
+          document.getElementById('sound-enabled').checked = soundEnabled === 'true';
+        }
+      }
+
+      saveSettings() {
+        localStorage.setItem('standup-time-per-person', this.timePerPerson);
+        localStorage.setItem('standup-auto-advance', document.getElementById('auto-advance').checked);
+        localStorage.setItem('standup-sound-enabled', document.getElementById('sound-enabled').checked);
+      }
+
+      getCurrentSpeaker() {
+        return this.team[this.currentIndex];
+      }
+
+      getNextSpeaker() {
+        if (this.currentIndex < this.team.length - 1) {
+          return this.team[this.currentIndex + 1];
+        }
+        return null;
+      }
+
+      next() {
+        if (this.currentIndex < this.team.length - 1) {
+          this.currentIndex++;
+          return true;
+        }
+        return false;
+      }
+
+      previous() {
+        if (this.currentIndex > 0) {
+          this.currentIndex--;
+          return true;
+        }
+        return false;
+      }
+
+      reset() {
+        this.currentIndex = 0;
+        this.times = new Map();
+      }
+
+      recordTime(id, time) {
+        this.times.set(id, time);
+      }
+
+      getTotalTime() {
+        return Array.from(this.times.values()).reduce((a, b) => a + b, 0);
+      }
+    }
+
+    // Timer class
+    class StandupTimer {
+      constructor(duration, onTick, onComplete, onWarning) {
+        this.duration = duration;
+        this.remaining = duration;
+        this.onTick = onTick;
+        this.onComplete = onComplete;
+        this.onWarning = onWarning;
+        this.warningAt = 30;
+        this.warned = false;
+        this.interval = null;
+        this.isPaused = false;
+        this.isOvertime = false;
+        this.overtime = 0;
+        this.startTime = null;
+        this.elapsed = 0;
+      }
+
+      start() {
+        this.startTime = Date.now();
+        this.endTime = this.startTime + this.remaining * 1000;
+        this.interval = setInterval(() => this.tick(), 100);
+      }
+
+      tick() {
+        const now = Date.now();
+
+        if (!this.isOvertime) {
+          this.remaining = Math.max(0, (this.endTime - now) / 1000);
+          this.elapsed = this.duration - this.remaining;
+          this.onTick(this.remaining, false);
+
+          if (this.remaining <= this.warningAt && !this.warned) {
+            this.warned = true;
+            this.onWarning();
+          }
+
+          if (this.remaining <= 0) {
+            this.isOvertime = true;
+            this.overtimeStart = now;
+            this.onComplete();
+          }
+        } else {
+          this.overtime = (now - this.overtimeStart) / 1000;
+          this.elapsed = this.duration + this.overtime;
+          this.onTick(this.overtime, true);
+        }
+      }
+
+      pause() {
+        if (this.interval) {
+          clearInterval(this.interval);
+          this.interval = null;
+          this.isPaused = true;
+          this.pausedAt = Date.now();
+        }
+      }
+
+      resume() {
+        if (this.isPaused) {
+          const pauseDuration = Date.now() - this.pausedAt;
+          if (!this.isOvertime) {
+            this.endTime += pauseDuration;
+          } else {
+            this.overtimeStart += pauseDuration;
+          }
+          this.interval = setInterval(() => this.tick(), 100);
+          this.isPaused = false;
+        }
+      }
+
+      stop() {
+        clearInterval(this.interval);
+        this.interval = null;
+        return this.elapsed;
+      }
+
+      reset(duration) {
+        this.stop();
+        this.duration = duration;
+        this.remaining = duration;
+        this.warned = false;
+        this.isOvertime = false;
+        this.overtime = 0;
+        this.elapsed = 0;
+      }
+    }
+
+    // App state
+    const manager = new StandupManager();
+    let timer = null;
+    let meetingStartTime = null;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      renderTeamList();
+      document.getElementById('time-per-person').value = manager.timePerPerson;
+
+      document.getElementById('time-per-person').addEventListener('change', (e) => {
+        manager.timePerPerson = parseInt(e.target.value, 10) || 120;
+        manager.saveSettings();
+      });
+
+      document.getElementById('auto-advance').addEventListener('change', () => {
+        manager.saveSettings();
+      });
+
+      document.getElementById('sound-enabled').addEventListener('change', () => {
+        manager.saveSettings();
+      });
+    });
+
+    // Team management
+    function addMember(e) {
+      e.preventDefault();
+      const input = document.getElementById('member-input');
+      const name = input.value.trim();
+
+      if (name) {
+        manager.addMember(name);
+        input.value = '';
+        renderTeamList();
+      }
+    }
+
+    function removeMember(id) {
+      manager.removeMember(id);
+      renderTeamList();
+    }
+
+    function shuffleTeam() {
+      manager.shuffle();
+      renderTeamList();
+    }
+
+    function renderTeamList() {
+      const list = document.getElementById('team-list');
+      const emptyState = document.getElementById('empty-state');
+      const startBtn = document.getElementById('start-btn');
+
+      if (manager.team.length === 0) {
+        list.innerHTML = '';
+        emptyState.style.display = 'block';
+        startBtn.disabled = true;
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      startBtn.disabled = false;
+
+      list.innerHTML = manager.team.map((member, index) => `
+        <li class="team-member" draggable="true" data-id="${member.id}" data-index="${index}">
+          <span class="member-name">${escapeHtml(member.name)}</span>
+          <button class="remove-btn" onclick="removeMember(${member.id})" title="Remove">&times;</button>
+        </li>
+      `).join('');
+
+      // Add drag and drop
+      const items = list.querySelectorAll('.team-member');
+      items.forEach(item => {
+        item.addEventListener('dragstart', handleDragStart);
+        item.addEventListener('dragend', handleDragEnd);
+        item.addEventListener('dragover', handleDragOver);
+        item.addEventListener('drop', handleDrop);
+      });
+    }
+
+    let draggedItem = null;
+
+    function handleDragStart(e) {
+      draggedItem = this;
+      this.classList.add('dragging');
+    }
+
+    function handleDragEnd(e) {
+      this.classList.remove('dragging');
+      draggedItem = null;
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      if (draggedItem !== this) {
+        const fromIndex = parseInt(draggedItem.dataset.index);
+        const toIndex = parseInt(this.dataset.index);
+
+        const item = manager.team.splice(fromIndex, 1)[0];
+        manager.team.splice(toIndex, 0, item);
+        manager.save();
+        renderTeamList();
+      }
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // View management
+    function showView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+    }
+
+    function showSetup() {
+      showView('setup-view');
+      if (timer) {
+        timer.stop();
+        timer = null;
+      }
+    }
+
+    // Meeting functions
+    function startMeeting() {
+      if (manager.team.length === 0) return;
+
+      manager.timePerPerson = parseInt(document.getElementById('time-per-person').value, 10) || 120;
+      manager.saveSettings();
+      manager.reset();
+      meetingStartTime = Date.now();
+
+      showView('meeting-view');
+      startSpeaker();
+      sounds.start();
+    }
+
+    function startNewMeeting() {
+      manager.shuffle();
+      manager.reset();
+      meetingStartTime = Date.now();
+
+      showView('meeting-view');
+      startSpeaker();
+      sounds.start();
+    }
+
+    function startSpeaker() {
+      const speaker = manager.getCurrentSpeaker();
+      const nextSpeaker = manager.getNextSpeaker();
+
+      document.getElementById('current-speaker').textContent = speaker.name;
+      document.getElementById('up-next').textContent = nextSpeaker
+        ? `Up next: ${nextSpeaker.name}`
+        : 'Last speaker';
+
+      document.getElementById('pause-btn').textContent = 'Pause';
+      document.getElementById('prev-btn').disabled = manager.currentIndex === 0;
+
+      // Reset timer display
+      const progress = document.getElementById('timer-progress');
+      const timeDisplay = document.getElementById('timer-time');
+      const status = document.getElementById('timer-status');
+
+      progress.classList.remove('warning', 'overtime');
+      timeDisplay.classList.remove('warning', 'overtime');
+      status.classList.remove('overtime');
+      status.textContent = '';
+
+      // Create timer
+      if (timer) timer.stop();
+
+      timer = new StandupTimer(
+        manager.timePerPerson,
+        (remaining, isOvertime) => updateTimerDisplay(remaining, isOvertime),
+        () => handleTimeComplete(),
+        () => handleWarning()
+      );
+
+      timer.start();
+      renderSpeakerOrder();
+    }
+
+    function updateTimerDisplay(time, isOvertime) {
+      const progress = document.getElementById('timer-progress');
+      const timeDisplay = document.getElementById('timer-time');
+      const status = document.getElementById('timer-status');
+
+      if (isOvertime) {
+        const minutes = Math.floor(time / 60);
+        const seconds = Math.floor(time % 60);
+        timeDisplay.textContent = `+${minutes}:${seconds.toString().padStart(2, '0')}`;
+        timeDisplay.classList.add('overtime');
+        progress.classList.add('overtime');
+        status.textContent = 'OVERTIME';
+        status.classList.add('overtime');
+
+        // Full circle for overtime
+        progress.style.strokeDashoffset = '0';
+      } else {
+        const minutes = Math.floor(time / 60);
+        const seconds = Math.floor(time % 60);
+        timeDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+        // Progress
+        const circumference = 2 * Math.PI * 100;
+        const offset = circumference * (1 - time / manager.timePerPerson);
+        progress.style.strokeDashoffset = offset;
+
+        // Warning state
+        if (time <= 30 && time > 0) {
+          timeDisplay.classList.add('warning');
+          progress.classList.add('warning');
+        }
+      }
+    }
+
+    function handleWarning() {
+      sounds.warning();
+    }
+
+    function handleTimeComplete() {
+      sounds.complete();
+
+      if (document.getElementById('auto-advance').checked) {
+        // Auto-advance after 2 seconds
+        setTimeout(() => {
+          if (timer && timer.isOvertime) {
+            const elapsed = timer.stop();
+            manager.recordTime(manager.getCurrentSpeaker().id, elapsed);
+
+            if (manager.next()) {
+              startSpeaker();
+            } else {
+              endMeeting();
+            }
+          }
+        }, 2000);
+      }
+    }
+
+    function togglePause() {
+      const btn = document.getElementById('pause-btn');
+
+      if (timer.isPaused) {
+        timer.resume();
+        btn.textContent = 'Pause';
+      } else {
+        timer.pause();
+        btn.textContent = 'Resume';
+      }
+    }
+
+    function nextSpeaker() {
+      if (!timer) return;
+
+      const elapsed = timer.stop();
+      manager.recordTime(manager.getCurrentSpeaker().id, elapsed);
+
+      if (manager.next()) {
+        startSpeaker();
+        sounds.start();
+      } else {
+        endMeeting();
+      }
+    }
+
+    function previousSpeaker() {
+      if (!timer || manager.currentIndex === 0) return;
+
+      const elapsed = timer.stop();
+      manager.recordTime(manager.getCurrentSpeaker().id, elapsed);
+
+      manager.previous();
+      startSpeaker();
+      sounds.start();
+    }
+
+    function renderSpeakerOrder() {
+      const container = document.getElementById('speaker-order');
+
+      container.innerHTML = manager.team.map((member, index) => {
+        let status = 'waiting';
+        let icon = '';
+        let timeStr = '';
+
+        if (index < manager.currentIndex) {
+          status = 'done';
+          icon = '<span class="status-icon">&#10003;</span>';
+          const time = manager.times.get(member.id) || 0;
+          timeStr = formatTime(time);
+        } else if (index === manager.currentIndex) {
+          status = 'current';
+          icon = '<span class="status-icon">&#9658;</span>';
+        }
+
+        return `
+          <div class="speaker-item ${status}">
+            <span class="speaker-item-name">${icon}${escapeHtml(member.name)}</span>
+            <span class="speaker-item-time">${timeStr}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function endMeeting() {
+      if (timer) {
+        const elapsed = timer.stop();
+        manager.recordTime(manager.getCurrentSpeaker().id, elapsed);
+        timer = null;
+      }
+
+      showSummary();
+    }
+
+    function showSummary() {
+      showView('summary-view');
+
+      const totalTime = manager.getTotalTime();
+      document.getElementById('total-time').textContent = formatTime(totalTime);
+
+      const list = document.getElementById('summary-list');
+      list.innerHTML = manager.team.map(member => {
+        const time = manager.times.get(member.id) || 0;
+        const diff = time - manager.timePerPerson;
+        let indicator = '';
+
+        if (Math.abs(diff) >= 5) {
+          if (diff > 0) {
+            indicator = `<span class="time-indicator over">+${Math.round(diff)}s</span>`;
+          } else {
+            indicator = `<span class="time-indicator under">${Math.round(diff)}s</span>`;
+          }
+        }
+
+        return `
+          <div class="summary-item">
+            <span class="summary-item-name">${escapeHtml(member.name)}</span>
+            <span class="summary-item-time">${formatTime(time)} ${indicator}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Save to history
+      saveMeetingStats();
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function saveMeetingStats() {
+      const stats = {
+        date: new Date().toISOString(),
+        totalTime: manager.getTotalTime(),
+        perPerson: Object.fromEntries(manager.times),
+        teamSize: manager.team.length
+      };
+
+      let history = [];
+      try {
+        history = JSON.parse(localStorage.getItem('standup-history') || '[]');
+      } catch (e) {
+        history = [];
+      }
+
+      history.push(stats);
+      if (history.length > 30) history.shift();
+      localStorage.setItem('standup-history', JSON.stringify(history));
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('meeting-view').classList.contains('active')) {
+        switch (e.key) {
+          case ' ':
+            e.preventDefault();
+            togglePause();
+            break;
+          case 'ArrowRight':
+          case 'n':
+            nextSpeaker();
+            break;
+          case 'ArrowLeft':
+          case 'p':
+            if (manager.currentIndex > 0) {
+              previousSpeaker();
+            }
+            break;
+          case 'Escape':
+            endMeeting();
+            break;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
